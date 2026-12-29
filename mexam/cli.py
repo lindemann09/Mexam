@@ -3,7 +3,9 @@ Command line interface to convert4exam from
 Excel file to text file using settings file
 
 usage:
-    TODO
+
+    mexam DATABASE [options]
+
 
 """
 
@@ -23,41 +25,38 @@ def command_line_interface():
     parser.add_argument("DATABASE", help="path to database folder or file")
 
     subparsers = parser.add_subparsers(dest='cmd')
-    cmd_edit = subparsers.add_parser('edit', help ="edit database and its selections and collections") ## database
+    cmd_sel = subparsers.add_parser('select', help ="selections and collections") ## database
 
     # database function
-    cmd_edit.add_argument('-I', action='store',
+    cmd_sel.add_argument('-I', action='store',
                     dest="ID",
                     help="add selection mark ('XX')  question with a UUID beginning <ID> ")
 
-    cmd_edit.add_argument('-C', action='store',
+    cmd_sel.add_argument('-C', action='store',
                     dest='TAG',
                     help="add selection marks ('XX') to questions of the collection <TAG>",
                     default=False)
 
-    cmd_edit.add_argument('-U', action='store',
+    cmd_sel.add_argument('-U', action='store',
                     dest="UUID_FILE", metavar="FILE",
                     help="add selection marks ('XX') by UUID file")
 
 
-    cmd_edit.add_argument("--unselect", dest="unselect_all",
+    cmd_sel.add_argument("--unselect", dest="unselect_all",
                         action="store_true",
                         help="remove all selection marks ('XX')",
                         default=False)
 
-    cmd_edit.add_argument("--store-collection", dest="NEW_TAG",
+    cmd_sel.add_argument("--store-collection", dest="NEW_TAG",
                         action="store",
                         help="save current selection as collection with the name <NEW_TAG> and remove all selection marks",
                         default=False)
-    cmd_edit.add_argument("--remove-collection", dest="REMOVE_TAG",
+    cmd_sel.add_argument("--remove-collection", dest="REMOVE_TAG",
                         action="store",
                         help="remove collection from all questions.",
                         default=False)
 
-    cmd_edit.add_argument("--rewrite", dest="rewrite",
-                        action="store_true",
-                        help="merely rewrite the database (e.g. to format questions or update hashes)",
-                        default=False)
+    _ = subparsers.add_parser('rewrite', help="rewrite the database (e.g. to format questions or update hashes)")
 
     cmd_show = subparsers.add_parser('show', help="show selected questions")
     #cmd_show.add_argument("DATABASE", help="path to database folder or file")
@@ -131,14 +130,12 @@ def command_line_interface():
     except TypeError:
         info_exit("Please specify a database file or folder")
 
-
-    allow_rewrite = args.rewrite if hasattr(args, "rewrite") else False
-    db = markdown.load_database(db_path, allow_rewrite=allow_rewrite)
+    db = markdown.load_database(db_path, allow_rewrite=False)
 
     ## EDIT
     if args.cmd == "edit":
 
-        rewrite = args.rewrite
+        rewrite = False
         if args.TAG or args.UUID_FILE or args.ID:
             # add selection
             if args.unselect_all:
@@ -284,6 +281,10 @@ def command_line_interface():
         if args.uuid_export: ## uuids
             print(f"save {args.uuid_export}")
             exam.save_uuid_file(file_path=args.uuid_export)
+   ## SHOW
+    elif args.cmd == "rewrite":
+        print(f"*** Rewrite {db_path} ***")
+        markdown.save_database_folder(db, db_path)
 
     else:
         print("Database summary")
